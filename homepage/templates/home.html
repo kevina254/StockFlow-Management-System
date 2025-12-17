@@ -1,103 +1,161 @@
 {% extends "base.html" %}
-<!-- Log on to codeastro.com for more projects -->
 {% load static %}
 
-
-{% block title %} Home {% endblock title %}
-
+{% block title %} Home {% endblock %}
 
 {% block content %}
 
-    <div style="color:#1a8fa3; font-style: bold; font-size: 3rem; border-bottom: 1px solid #b9b0b0ff;">Welcome, {{ request.user.username }}</div>
+<div style="color:#1a8fa3; font-weight: bold; font-size: 3rem; border-bottom: 1px solid #b9b0b0ff;">
+    Welcome, {{ request.user.username }}
+</div>
 
-    <br>
+<br>
 
-    <div id="container" style="position: relative; height:45vh; border: 1.2mm ridge #cee64a; border-radius: 30px;" class="align-middle table-bordered">
-        <canvas id="bar-graph"></canvas>
+<div id="container" style="position: relative; height:45vh; border: 1.2mm ridge #505245ff; border-radius: 30px;" class="align-middle table-bordered">
+    <canvas id="bar-graph"></canvas>
+</div>
+
+<br>
+
+<div class="row">
+    <div class="col-md-6">
+        <a href="{% url 'select-supplier' %}" class="btn btn-success btn-lg btn-block btn-huge">
+            New Incoming Stock
+        </a>
     </div>
+    <div class="col-md-6">
+        <a href="{% url 'new-sale' %}" class="btn btn-success btn-lg btn-block btn-huge">
+            New Outgoing Stock
+        </a>
+    </div>
+</div>
 
-    <br>
+<br>
 
+<div class="content-section">
     <div class="row">
+
         <div class="col-md-6">
-            <a href="{% url 'select-supplier' %}" class="btn btn-success btn-lg btn-block btn-huge">New Incoming Stock</a>
+            <div style="color: #4e6570; font-weight: bold; font-size: 1.3em; border-bottom: 2px solid #4e6570">
+                Recent Sales
+            </div>
+            <br>
+            {% for item in sales %}
+                {% if not forloop.first %}
+                    <br><div style="border-bottom: 0.5px solid #4e6570"></div><br>
+                {% endif %}
+                <div class="row">               
+                    <div class="col-md-9"> 
+                        Bill No: #{{ item.billno }} <br> 
+                        Purchased by <b>{{ item.name }}</b> <br>
+                        <small><i>{{ item.time.date }}</i></small>
+                    </div>
+                    <div class="col-md-2"> 
+                        <br>${{ item.get_total_price }} <br> 
+                        <a href="{% url 'sale-bill' item.billno %}">View Bill</a> 
+                    </div>
+                </div>
+            {% empty %}
+                <div class="text-center">No recent sales found.</div>
+            {% endfor %}
         </div>
+
         <div class="col-md-6">
-            <a href="{% url 'new-sale' %}" class="btn btn-success btn-lg btn-block btn-huge">New Outgoing Stock</a>
+            <div style="color: #4e6570; font-weight: bold; font-size: 1.3em; border-bottom: 2px solid #4e6570">
+                Recent Purchases
+            </div>
+            <br>
+            {% for item in purchases %}
+                {% if not forloop.first %}
+                    <br><div style="border-bottom: 0.5px solid #4e6570"></div><br>
+                {% endif %}
+                <div class="row">            
+                    <div class="col-md-9"> 
+                        Bill No: #{{ item.billno }} <br> 
+                        Purchased by <b>{{ item.supplier.name }}</b> <br>
+                        <small><i>{{ item.time.date }}</i></small>
+                    </div>
+                    <div class="col-md-2"> 
+                        <br>${{ item.get_total_price }} <br> 
+                        <a href="{% url 'purchase-bill' item.billno %}">View Bill</a> 
+                    </div>
+                </div>
+            {% empty %}
+                <div class="text-center">No recent purchases found.</div>
+            {% endfor %}
         </div>
+
     </div>
+</div>
 
-    <br>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-    <div class="content-section">
-        <div class="row"><!-- Log on to codeastro.com for more projects -->
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        
+        // --- Configuration ---
+        const LOW_STOCK_THRESHOLD = 10;
+        Chart.defaults.color = '#3c3c3c';
+        Chart.defaults.font.family = "'Helvetica Neue', 'Helvetica', 'Arial', sans-serif";
 
-            <div class="col-md-6">
-                <div style="color: #4e6570; font-style: bold; font-size: 1.3em; border-bottom: 2px solid #4e6570">Recent Sales</div><br>
-                {% for item in sales %}
-                    {% if not forloop.first %}
-                        <br><div style="border-bottom: 0.5px solid #4e6570"></div><br>
-                    {% endif %}
-                    <div class="row">               
-                        <div class="col-md-9"> 
-                            Bill No: #{{ item.billno }} <br> 
-                            Purchased by <b>{{ item.name }}</b> <br>
-                            <small><i>{{ item.time.date }}</i></small>
-                        </div>
-                        <div class="col-md-2"> <br> ${{ item.get_total_price }} <br> <a href="{% url 'sale-bill' item.billno %}">View Bill</a> </div>
-                    </div>
-                {% endfor %}
-            </div>
+        // --- Data Loading ---
+        // Django injects the data here. The |safe filter is REQUIRED.
+        var stockLabels = {{ labels|safe }};
+        var stockData = {{ data|safe }};
 
-            <div class="col-md-6">
-                <div style="color: #4e6570; font-style: bold; font-size: 1.3em; border-bottom: 2px solid #4e6570">Recent Purchases</div><br>
-                {% for item in purchases %}
-                    {% if not forloop.first %}
-                        <br><div style="border-bottom: 0.5px solid #4e6570"></div><br>
-                    {% endif %}
-                    <div class="row">   <!-- Log on to codeastro.com for more projects -->            
-                        <div class="col-md-9"> 
-                            Bill No: #{{ item.billno }} <br> 
-                            Purchased by <b>{{ item.supplier.name }}</b> <br>
-                            <small><i>{{ item.time.date }}</i></small>
-                        </div>
-                        <div class="col-md-2"> <br>${{ item.get_total_price }} <br> <a href="{% url 'purchase-bill' item.billno %}">View Bill</a> </div>
-                    </div>
-                {% endfor %}
-            </div>
+        // Debug: Check console to ensure data arrived
+        console.log("Labels Loaded:", stockLabels);
+        console.log("Data Loaded:", stockData);
 
-        </div>
-    </div><!-- Log on to codeastro.com for more projects -->
+        // --- Color Logic ---
+        // Create an array of colors based on stock quantity
+        var stockColors = stockData.map(function(qty) {
+            if (qty <= LOW_STOCK_THRESHOLD) {
+                return 'rgba(255, 99, 132, 0.7)'; // Red (Low Stock)
+            } else {
+                return '#1a79a5'; // Teal (Healthy Stock)
+            }
+        });
 
-    <!-- Loading Chart JS -->
-    <script src="{% static 'js/Chart.min.js' %}"></script>  
-    <script>
-        Chart.defaults.global.defaultFontColor = '#3c3c3c';
-
-        //configuration for the bar graph
-        var barConfig = {
+        // --- Chart Render ---
+        var ctx = document.getElementById('bar-graph').getContext('2d');
+        
+        new Chart(ctx, {
             type: 'bar',
             data: {
+                labels: stockLabels,
                 datasets: [{
-                    backgroundColor: '#1a79a5',
-                    label: 'Stock in Inventory',
-                    data: {{ data|safe }},
-                }],
-                labels: {{ labels|safe }}
+                    label: 'Stock Quantity',
+                    data: stockData,
+                    backgroundColor: stockColors,
+                    borderColor: stockColors,
+                    borderWidth: 1
+                }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-            },
-        };
-
-
-        //runs all charts on loading the webpage
-        window.onload = function() {
-            var ctx = document.getElementById('bar-graph').getContext('2d');
-            window.BarStock = new Chart(ctx, barConfig);
-        };
-
-    </script>
+                plugins: {
+                    legend: { display: false }, // Hide legend since colors vary
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let val = context.raw;
+                                let msg = val <= LOW_STOCK_THRESHOLD ? " (LOW!)" : "";
+                                return `Quantity: ${val}${msg}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: "rgba(0, 0, 0, 0.05)" }
+                    }
+                }
+            }
+        });
+    });
+</script>
 
 {% endblock content %}

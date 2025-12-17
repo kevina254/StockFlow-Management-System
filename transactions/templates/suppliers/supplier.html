@@ -8,6 +8,11 @@
 
 {% block content %}
 
+{% for message in messages %}
+    <div class="alert alert-{{ message.tags }}">
+      {{ message }}
+    </div>
+  {% endfor %}
     <div class="content-section">
         <div class="media"><!-- Log on to codeastro.com for more projects -->
             <div class="media-body">

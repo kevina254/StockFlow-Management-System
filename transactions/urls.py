@@ -18,5 +18,5 @@ urlpatterns = [
     path('sales/<pk>/delete/', views.SaleDeleteView.as_view(), name='delete-sale'),
 
     path("purchases/<billno>/", views.PurchaseBillView.as_view(), name="purchase-bill"),
-    path("sales/<billno>/", views.SaleBillView.as_view(), name="sale-bill"),
+    path('sales/<int:billno>/', views.SaleBillView.as_view(), name="sale-bill"),
 ]

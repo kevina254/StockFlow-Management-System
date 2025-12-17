@@ -1,186 +1,228 @@
-{% extends bill_base %}
+{% extends "base.html" %}
 {% load static %}
-
 
 {% block title %} Sale Bill No : {{ bill.billno }}{% endblock title %}
 
-
 {% block content %}
-    
-    <div style="color:#575757; font-style: bold; font-size: 3rem;  border-bottom: 1px solid white;">Sale Bill No : {{ bill.billno }}</div>
 
-    <!-- <br><br> -->
+<style>
+    /* Screen-only styles */
+    .invoice-container {
+        max-width: 850px;
+        margin: 20px auto;
+        background: white;
+        padding: 30px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.15);
+        border: 1px solid #ddd;
+    }
 
-    <form method="post">
+    /* Input styling - looks like text but editable */
+    .invoice-input {
+        width: 100%;
+        border: none;
+        background: transparent;
+        text-align: center;
+        font-weight: 500;
+        color: #333;
+    }
+    .invoice-input:focus {
+        background-color: #f0f8ff; /* Light blue highlight when editing */
+        outline: none;
+    }
+
+    /* Table borders */
+    .table-bordered td, .table-bordered th {
+        border: 1px solid #333 !important; /* Darker borders for crisp print */
+        padding: 5px 10px;
+        vertical-align: middle;
+    }
+
+    /* PRINT MEDIA QUERY - Magic happens here */
+    @media print {
+        body * {
+            visibility: hidden; /* Hide everything */
+        }
+        #printArea, #printArea * {
+            visibility: visible; /* Show only the invoice */
+        }
+        #printArea {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            box-shadow: none;
+            border: none;
+        }
+        /* Hide buttons when printing */
+        .no-print {
+            display: none !important;
+        }
+    }
+</style>
+
+<div class="row align-items-center mb-3 no-print">
+    <div class="col-md-6">
+        <h2 class="fw-bold text-primary">Sale Bill #{{ bill.billno }}</h2>
+    </div>
+    <div class="col-md-6 text-end">
+        <a href="{% url 'sales-list' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left"></i> Go Back
+        </a>
+    </div>
+</div>
+
+<form method="post">
     {% csrf_token %}
+    
+    <div id="printArea" class="invoice-container">
+        
+        <table class="table table-bordered mb-0">
+            <tbody>
+                <tr style="background-color: #f8f9fa;">
+                    <td colspan="3" class="text-center fw-bold py-2">TAX INVOICE - SALE</td>
+                </tr>
+                <tr>
+                    <td colspan="3" class="text-center py-3">
+                        <h2 class="fw-bold mb-1" style="color: #0d47a1;">STOCKFLOW LTD</h2>
+                        <span class="fw-bold">Dealers In:</span> All Inventory Products <br>
+                        <span class="fw-bold">Regd. Address:</span> 971 Center Street, Umatilla, OR 97882 <br>
+                        <span class="fw-bold">Email:</span> support@stockflow.com | <span class="fw-bold">Phone:</span> +254 700 000 000
+                    </td>
+                </tr>
+                
+                <tr>
+                    <td colspan="3" class="text-center fw-bold bg-light">GSTIN NO - 123456789CASTR0</td>
+                </tr>
+                <tr>
+                    <td width="50%" class="fw-bold">NAME OF CONSIGNEE / BUYER</td>
+                    <td width="25%" class="fw-bold">INVOICE NO</td>
+                    <td width="25%">{{ bill.billno }}</td>
+                </tr>
+                <tr>
+                    <td width="50%">{{ bill.name }}</td>
+                    <td width="25%" class="fw-bold">DATE</td>
+                    <td width="25%">{{ bill.time.date }}</td>
+                </tr>
+                <tr>
+                    <td width="50%" rowspan="3" style="vertical-align: top;">
+                        <span class="fw-bold">Address:</span><br>
+                        {{ bill.address|linebreaksbr }}
+                    </td>
+                    <td width="25%" class="fw-bold">EWAY NO</td>
+                    <td width="25%" class="p-0">
+                        <input type="text" name="eway" class="invoice-input" value="{% if billdetails.eway %}{{ billdetails.eway }}{% endif %}">
+                    </td>
+                </tr>
+                <tr>
+                    <td class="fw-bold">VEH NO</td>
+                    <td class="p-0">
+                        <input type="text" name="veh" class="invoice-input" value="{% if billdetails.veh %}{{ billdetails.veh }}{% endif %}">
+                    </td>
+                </tr>
+                <tr>
+                    <td class="fw-bold">DESTINATION</td>
+                    <td class="p-0">
+                        <input type="text" name="destination" class="invoice-input" value="{% if billdetails.destination %}{{ billdetails.destination }}{% endif %}">
+                    </td>
+                </tr>
+                <tr>
+                    <td class="fw-bold">GSTIN No: {{ bill.gstin }}</td>
+                    <td class="fw-bold">PO NO & DATE</td>
+                    <td class="p-0">
+                        <input type="text" name="po" class="invoice-input" value="{% if billdetails.po %}{{ billdetails.po }}{% endif %}">
+                    </td>
+                </tr>
+            </tbody>
+        </table>
 
-        <div class="bg">
+        <table class="table table-bordered mb-0" style="border-top: none;">
+            <thead class="text-center bg-light">
+                <tr>
+                    <th width="5%">SL</th>
+                    <th width="35%">GOODS</th>
+                    <th width="12%">HSN/SAC</th>
+                    <th width="12%">QTY</th>
+                    <th width="12%">RATE</th>
+                    <th width="15%">AMOUNT (Ksh)</th> <th width="9%">PS</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr class="text-center">
+                    <td>{{ forloop.counter }}</td>
+                    <td class="text-start">{{ item.stock.name }}</td>
+                    <td></td> <td>{{ item.quantity }}</td>
+                    <td>{{ item.perprice }}</td>
+                    <td>{{ item.totalprice }}</td>
+                    <td>0</td>
+                </tr>
+                {% endfor %}
+                
+                {% for i in "123" %} 
+                <tr style="height: 30px;"><td colspan="7"></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
 
-            <br>
+        <table class="table table-bordered mt-0" style="border-top: none;">
+            <tbody>
+                <tr>
+                    <td width="55%" rowspan="6" style="vertical-align: top; padding: 15px;">
+                        <p class="mb-1"><span class="fw-bold text-decoration-underline">BANK DETAILS</span></p>
+                        <p class="mb-0">
+                            <strong>Bank Name:</strong> WestView Bank <br>
+                            <strong>Account No:</strong> 54A7 6S31 4T85 0RO3 <br>
+                            <strong>IFSC Code:</strong> ABCD 010 0110 <br>
+                            <strong>Branch:</strong> Nairobi CS Branch
+                        </p>
+                    </td>
 
-            <div id="printArea" class="bg">
+                    <td width="25%" class="fw-bold text-end">CGST @ 2.5%</td>
+                    <td width="20%" class="p-0"><input type="text" name="cgst" class="invoice-input text-end pe-2" value="{% if billdetails.cgst %}{{ billdetails.cgst }}{% endif %}"></td>
+                </tr>
+                <tr>
+                    <td class="fw-bold text-end">SGST @ 2.5%</td>
+                    <td class="p-0"><input type="text" name="sgst" class="invoice-input text-end pe-2" value="{% if billdetails.sgst %}{{ billdetails.sgst }}{% endif %}"></td>
+                </tr>
+                <tr>
+                    <td class="fw-bold text-end">IGST @ 5%</td>
+                    <td class="p-0"><input type="text" name="igst" class="invoice-input text-end pe-2" value="{% if billdetails.igst %}{{ billdetails.igst }}{% endif %}"></td>
+                </tr>
+                <tr>
+                    <td class="fw-bold text-end">CESS</td>
+                    <td class="p-0"><input type="text" name="cess" class="invoice-input text-end pe-2" value="{% if billdetails.cess %}{{ billdetails.cess }}{% endif %}"></td>
+                </tr>
+                <tr>
+                    <td class="fw-bold text-end">TCS @ 1%</td>
+                    <td class="p-0"><input type="text" name="tcs" class="invoice-input text-end pe-2" value="{% if billdetails.tcs %}{{ billdetails.tcs }}{% endif %}"></td>
+                </tr>
+                <tr class="bg-light">
+                    <td class="fw-bold text-end">GRAND TOTAL (Ksh)</td>
+                    <td class="p-0"><input type="text" name="total" class="invoice-input text-end pe-2 fw-bold" style="font-size: 1.1rem;" value="{% if billdetails.total %}{{ billdetails.total }}{% endif %}"></td>
+                </tr>
+            </tbody>
+        </table>
 
-                <table class="outer-box inner-box" style="width: 840px; margin-left: auto; margin-right: auto;">
-                    <tbody>
-                    
-                        <tr style="height: 1px;">
-                            <td> <p style="text-align: center;">TAX INVOICE - SALE</p> </td>
-                        </tr>
-                    
-                        <tr style="text-align: center;">
-                            <td >
-                                <span style="font-size: 350%;">DJANGOIMS</span> <br>
-                                <span style="font-size: 120%; font-weight: bold;">DEALERS IN : Products</span> <br>
-                                <span style="font-weight: bold;">REGD ADDRESS :</span> 971 Center Street<br>Umatilla, OR 97882<br>
-                                <span style="font-weight: bold;">EMAIL : djangoims@mail.com</span> <br><br>
-                            </td>
-                        </tr>
-                    
-                        <tr>
-                            <td>
-                            <table class="outer-box" style="width: 800px; margin-left: auto; margin-right: auto;">
-                                <tbody>
-                                    <tr>
-                                        <td class="inner-box" style="text-align: center; font-weight: bold;" colspan="3">GSTIN NO - 123456789CASTR0</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="inner-box" style="width: 50%; font-weight: bold;">&nbsp;NAME OF CONSIGNEE / BUYER</td>
-                                        <td class="inner-box" style="width: 25%; font-weight: bold;">&nbsp;INVOICE NO</td>
-                                        <td class="inner-box" style="width: 25%;">&nbsp;{{ bill.billno }}</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="inner-box" style="width: 50%;">&nbsp;{{ bill.name }}</td>
-                                        <td class="inner-box" style="width: 25%; font-weight: bold;">&nbsp;DATE</td>
-                                        <td class="inner-box" style="width: 25%;">&nbsp;{{ bill.time.date }}</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="inner-box" style="width: 50%;" rowspan="3">{{ bill.address|linebreaks }}</td>
-                                        <td class="inner-box" style="width: 25%; font-weight: bold;">&nbsp;EWAY NO</td>
-                                        <td class="inner-box align-middle" style="width: 25%;"> <input type="text" name="eway" class="align-middle" style="border: 0; overflow: hidden;" value="{% if billdetails.eway %}{{ billdetails.eway }}{% endif %}"> </td>
-                                    </tr>
-                                    <tr>
-                                        <td class="inner-box" style="width: 25%; font-weight: bold;">&nbsp;VEH NO</td>
-                                        <td class="inner-box align-middle" style="width: 25%;"> <input type="text" name="veh" class="align-middle" style="border: 0; overflow: hidden;" value="{% if billdetails.veh %}{{ billdetails.veh }}{% endif %}"> </td>
-                                    </tr>
-                                    <tr>
-                                        <td class="inner-box" style="width: 25%; font-weight: bold;">&nbsp;DESTINATION</td>
-                                        <td class="inner-box align-middle" style="width: 25%;"> <input type="text" name="destination" class="align-middle" style="border: 0; overflow: hidden;" value="{% if billdetails.destination %}{{ billdetails.destination }}{% endif %}"> </td>
-                                    </tr>
-                                    <tr>
-                                        <td class="inner-box" style="font-weight: bold;">&nbsp;GSTIN No : {{ bill.gstin }} </td>
-                                        <td class="inner-box" style="width: 25%; font-weight: bold;">&nbsp;PO NO &amp; DATE</td>
-                                        <td class="inner-box align-middle" style="width: 25%;"> <input type="text" name="po" class="align-middle" style="border: 0; overflow: hidden;" value="{% if billdetails.po %}{{ billdetails.po }}{% endif %}"> </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                            </td>
-                        </tr>
-                        
-                        <tr>
-                            <td>
-                            <table class="outer-box" style="width: 800px; margin-left: auto; margin-right: auto;">
-                                <tbody>
-                                    <tr>
-                                        <td class="inner-box" style="width: 5%; font-weight: bold; text-align: center;">&nbsp;SL</td>
-                                        <td class="inner-box" style="width: 30%; font-weight: bold; text-align: center;">GOODS</td>
-                                        <td class="inner-box" style="width: 12%; font-weight: bold; text-align: center;">&nbsp;HSN/SAC</td>
-                                        <td class="inner-box" style="width: 12%; font-weight: bold; text-align: center;">QTY MTS</td>
-                                        <td class="inner-box" style="width: 12%; font-weight: bold; text-align: center;">RATE PMT</td>
-                                        <td class="inner-box" style="width: 12%; font-weight: bold; text-align: center;">AMOUNT $</td>
-                                        <td class="inner-box" style="width: 5%; font-weight: bold; text-align: center;">PS</td>
-                                    </tr>
-                                    {% for item in items %}
-                                        <tr style="height: auto;">
-                                            <td class="inner-box" style="width: 5%;">&nbsp; {{ forloop.counter }}</td>
-                                            <td class="inner-box" style="width: 30%;">&nbsp; {{ item.stock.name }}</td>
-                                            <td class="inner-box" style="width: 12%;"></td>
-                                            <td class="inner-box" style="width: 12%;">&nbsp; {{ item.quantity }}</td>
-                                            <td class="inner-box" style="width: 12%;">&nbsp; {{ item.perprice }}</td>
-                                            <td class="inner-box" style="width: 12%;">&nbsp;{{ item.totalprice }}</td>
-                                            <td class="inner-box" style="width: 5%;">&nbsp;0</td>
-                                        </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                            </td>
-                        </tr>
-                        
-                        <tr>
-                            <td>
-                            <table class="outer-box inner-box" style="width: 800px; margin-left: auto; margin-right: auto;">
-                                <tbody>
-                                    <tr>
-                                        <td class="inner-box" style="width: 35%; text-align: center;" rowspan="6">
-                                            <p> <span style="font-weight: bold;">BANK DETAILS <br> CodeAstro</span> <br>
-                                                WestView Bank <br> AC NO-54A7 6S31 4T85 0RO3 <br> IFSC CODE - ABCD 010 0110 <br> CS BRANCH <br> PH NO - 541-010-0400</p>
-                                        </td>
-                                        <td class="inner-box" style="width: 30%; font-weight: bold;">&nbsp;CGST @ 2.5%</td>
-                                        <td class="inner-box align-middle" style="width: 30%;">&nbsp; <input type="text" name="cgst" class="align-middle" pattern="[0-9]+\.[0-9]+" style="border: 0; overflow: hidden;" value="{% if billdetails.cgst %}{{ billdetails.cgst }}{% endif %}"></td>
-                                    </tr>
-                                    <tr>
-                                        <td class="inner-box" style="font-weight: bold;">&nbsp;SGST @ 2.5%</td>
-                                        <td class="inner-box align-middle">&nbsp; <input type="text" name="sgst" class="align-middle" pattern="[0-9]+\.[0-9]+" style="border: 0; overflow: hidden;" value="{% if billdetails.sgst %}{{ billdetails.sgst }}{% endif %}"></td>
-                                    </tr>
-                                    <tr>
-                                        <td class="inner-box" style="font-weight: bold;">&nbsp;IGST @ 5% </td>
-                                        <td class="inner-box align-middle">&nbsp; <input type="text" name="igst" class="align-middle" pattern="[0-9]+\.[0-9]+" style="border: 0; overflow: hidden;" value="{% if billdetails.igst %}{{ billdetails.igst }}{% endif %}"></td>
-                                    </tr>
-                                    <tr>
-                                        <td class="inner-box" style="font-weight: bold;">&nbsp;CESS @ 400/PMT </td>
-                                        <td class="inner-box align-middle">&nbsp; <input type="text" name="cess" class="align-middle" pattern="[0-9]+\.[0-9]+" style="border: 0; overflow: hidden;" value="{% if billdetails.cess %}{{ billdetails.cess }}{% endif %}"></td>
-                                    </tr>
-                                    <tr>
-                                        <td class="inner-box" style="font-weight: bold;">&nbsp;TCS @ 1%</td>
-                                        <td class="inner-box align-middle">&nbsp; <input type="text" name="tcs" class="align-middle" pattern="[0-9]+\.[0-9]+" style="border: 0; overflow: hidden;" value="{% if billdetails.tcs %}{{ billdetails.tcs }}{% endif %}"></td>
-                                    </tr>
-                                    <tr>
-                                        <td class="inner-box" style="font-weight: bold;">&nbsp;TOTAL</td>
-                                        <td class="inner-box align-middle">&nbsp; <input type="text" name="total" class="align-middle" pattern="[0-9]+\.[0-9]+" style="border: 0; overflow: hidden;" value="{% if billdetails.total %}{{ billdetails.total }}{% endif %}"> </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                            </td>
-                        </tr>
-
-                        <tr>
-                            <td style="text-align: right;">
-                                <span style="font-weight: bold;">FOR COMPANY <br><br><br><br> Signature</span>
-                            </td>
-                        </tr>
-
-                        <tr>
-                            <td style="text-align: center;">
-                                <!-- FINAL TEXT -->
-                            </td>
-                        </tr>
-
-                    </tbody>
-                </table>
-
+        <div class="row mt-4">
+            <div class="col-12 text-end pe-5">
+                <span class="fw-bold">FOR STOCKFLOW LTD</span> <br><br><br>
+                <span class="text-muted border-top border-dark pt-1 d-inline-block" style="width: 150px; text-align: center;">Authorized Signature</span>
             </div>
-
-            <!-- <br><br> -->
-
         </div>
 
-        <br><br>
+    </div>
 
-        <div class="wrapper">
-            <button class="center btn btn-primary" onclick="printpage('printArea')">Print</button>
-            <button class="center btn btn-success" type="submit">Save Draft</button>
-            <a href="{% url 'sales-list' %}" class="btn center btn-secondary">Go Back</a>
-        </div>
-    
-    </form>
-    
-    <script>
-        function printpage(divName) {
-            var printContents = document.getElementById(divName).innerHTML;
-            var originalContents = document.body.innerHTML;
-            document.body.innerHTML = printContents;
-            window.print();
-            document.body.innerHTML = originalContents;
-        }       
-        </script>
+    <div class="text-center mb-5 mt-4 no-print">
+        <button type="button" class="btn btn-primary btn-lg shadow" onclick="window.print()">
+            <i class="fas fa-print"></i> Print Bill
+        </button>
+        <button type="submit" class="btn btn-success btn-lg shadow ms-2">
+            <i class="fas fa-save"></i> Save Changes
+        </button>
+    </div>
 
-{% endblock %}
+</form>
+
+{% endblock content %}
